@@ -1,0 +1,11 @@
+using TechnicalSupport.Models;
+using TechnicalSupport.Models.Auth;
+
+namespace TechnicalSupport.Service;
+
+public interface IAuthService
+{
+    Task<ServiceResult<User>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<User>> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default);
+}

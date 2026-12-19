@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace PromVesClient.Service
+﻿namespace TechnicalSupport.Service
 {
     //класс предназначен для унифицированного способа (общий подход или принцип, которые помогают привести что-либо к единому стандартизированному виду)
     //введения результатов всех Service программы
