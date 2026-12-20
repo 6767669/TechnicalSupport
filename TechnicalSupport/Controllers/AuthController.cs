@@ -45,4 +45,22 @@ public class AuthController(IAuthService authService) : ControllerBase
 
         return Ok(UserResponse.FromUser(result.Data!));
     }
+
+    // Подтверждает email по одноразовому токену из письма.
+    [HttpGet("verify-email")]
+    [ProducesResponseType(typeof(UserResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<UserResponse>> VerifyEmail(
+        [FromQuery] string token,
+        CancellationToken cancellationToken)
+    {
+        var result = await authService.VerifyEmailAsync(token, cancellationToken);
+
+        if (!result.Success)
+        {
+            return BadRequest(new { message = result.Message });
+        }
+
+        return Ok(UserResponse.FromUser(result.Data!));
+    }
 }
