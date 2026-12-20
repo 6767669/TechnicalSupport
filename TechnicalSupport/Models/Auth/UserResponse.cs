@@ -10,11 +10,15 @@ public class UserResponse
 
     public int Age { get; init; }
 
+    // Роль нужна администратору для понимания уровня доступа пользователя.
+    public string Role { get; init; } = string.Empty;
+
     public static UserResponse FromUser(User user) => new()
     {
         Id = user.Id,
         Login = user.Login,
         Email = user.Email,
-        Age = user.Age
+        Age = user.Age,
+        Role = user.Role
     };
 }

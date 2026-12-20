@@ -16,6 +16,9 @@ public class User
 
     public int Age { get; set; }
 
+    // Роль пользователя в системе.
+    public string Role { get; set; } = "User";
+
     // Признак успешного подтверждения email.
     public bool IsEmailConfirmed { get; set; }
 

@@ -8,6 +8,7 @@ namespace TechnicalSupport.Service;
 
 public class EmailSender(IOptions<EmailSettings> options) : IEmailSender
 {
+    // Настройки SMTP загружаются из User Secrets через IOptions.
     private readonly EmailSettings settings = options.Value;
 
     public async Task SendEmailConfirmationAsync(
@@ -15,7 +16,7 @@ public class EmailSender(IOptions<EmailSettings> options) : IEmailSender
         string token,
         CancellationToken cancellationToken = default)
     {
-        // Токен передаётся только в ссылке, а в базе хранится его хеш.
+        // Открытый токен нужен только получателю письма; в базе хранится его хеш.
         var verificationUrl = $"{settings.VerificationBaseUrl}?token={Uri.EscapeDataString(token)}";
         var message = new MimeMessage();
 

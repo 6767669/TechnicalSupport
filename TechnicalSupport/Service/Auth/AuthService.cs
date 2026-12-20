@@ -14,7 +14,8 @@ public class AuthService(
     TechnicalSupportDbContext dbContext,
     IPasswordHasher<User> passwordHasher,
     ILogger<AuthService> logger,
-    IEmailSender emailSender) : IAuthService
+    IEmailSender emailSender,
+    IJwtTokenService jwtTokenService) : IAuthService
 {
     // Проверяет уникальность данных, хеширует пароль и сохраняет пользователя.
     public async Task<ServiceResult<User>> RegisterAsync(
@@ -53,6 +54,7 @@ public class AuthService(
                 Login = login,
                 Email = email,
                 Age = request.Age,
+                Role = "User",
                 EmailConfirmationTokenHash = HashToken(confirmationToken),
                 EmailConfirmationTokenExpiresAt = DateTimeOffset.UtcNow.AddDays(1)
             };
@@ -114,7 +116,7 @@ public class AuthService(
     }
 
     // Ищет пользователя и проверяет переданный пароль по сохранённому хешу.
-    public async Task<ServiceResult<User>> LoginAsync(
+    public async Task<ServiceResult<AuthResponse>> LoginAsync(
         LoginRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -128,13 +130,13 @@ public class AuthService(
 
             if (user is null)
             {
-                return ServiceResult<User>.Fail("Неверный логин или пароль.");
+                return ServiceResult<AuthResponse>.Fail("Неверный логин или пароль.");
             }
 
             // Вход разрешён только после перехода по ссылке из письма.
             if (!user.IsEmailConfirmed)
             {
-                return ServiceResult<User>.Fail("Сначала подтвердите email.");
+                return ServiceResult<AuthResponse>.Fail("Сначала подтвердите email.");
             }
 
             var verificationResult = passwordHasher.VerifyHashedPassword(
@@ -142,9 +144,20 @@ public class AuthService(
                 user.Password,
                 request.Password);
 
-            return verificationResult == PasswordVerificationResult.Failed
-                ? ServiceResult<User>.Fail("Неверный логин или пароль.")
-                : ServiceResult<User>.Ok(user);
+            if (verificationResult == PasswordVerificationResult.Failed)
+            {
+                return ServiceResult<AuthResponse>.Fail("Неверный логин или пароль.");
+            }
+
+            // После успешной проверки выдаём токен с безопасной информацией о пользователе.
+            var token = jwtTokenService.CreateToken(user);
+
+            return ServiceResult<AuthResponse>.Ok(new AuthResponse
+            {
+                Token = token.Token,
+                ExpiresAt = token.ExpiresAt,
+                User = UserResponse.FromUser(user)
+            });
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -160,7 +173,7 @@ public class AuthService(
                 exception.InnerException?.Message,
                 request.Login);
 
-            return ServiceResult<User>.Fail("Не удалось обработать вход пользователя.");
+            return ServiceResult<AuthResponse>.Fail("Не удалось обработать вход пользователя.");
         }
         catch (Exception exception)
         {
@@ -172,7 +185,7 @@ public class AuthService(
                 exception.InnerException?.Message,
                 request.Login);
 
-            return ServiceResult<User>.Fail("Не удалось выполнить вход.");
+            return ServiceResult<AuthResponse>.Fail("Не удалось выполнить вход.");
         }
     }
 
